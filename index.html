@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bee-Healthy Pollen Tracker</title>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src='https://www.noupe.com/embed/01988d0da12b7a41a4a8ede670eb23a0998e.js'></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to bottom, #01140a, #043362);
+      color: #333;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    header h1 {
+      text-align: center;
+      font-size: 2.5rem;
+      margin-bottom: 20px;
+      color: #2e7d32;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      transform: scale(1.02);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+
+    .location-info {
+      text-align: center;
+      font-size: 1.2rem;
+    }
+
+    .high {
+      color: #d32f2f;
+      font-weight: bold;
+    }
+
+    .moderate {
+      color: #f57c00;
+      font-weight: bold;
+    }
+
+    .low {
+      color: #388e3c;
+      font-weight: bold;
+    }
+
+    .two-column {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .two-column .card {
+      flex: 1;
+      min-width: 300px;
+    }
+
+    .full-width {
+      width: 100%;
+    }
+
+    ul {
+      padding-left: 20px;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 300px;
+      margin: 20px 0;
+    }
+
+    .chart-placeholder {
+      height: 200px;
+      background: #f3f3f3;
+      border: 2px dashed #ccc;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #888;
+      font-size: 1rem;
+    }
+
+    .loading {
+      color: #666;
+      font-style: italic;
+    }
+
+    .error {
+      color: #d32f2f;
+      background: #ffebee;
+      padding: 10px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+
+    .pollen-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .pollen-item:last-child {
+      border-bottom: none;
+    }
+
+    .pollen-value {
+      font-weight: bold;
+    }
+
+    /* Music button styling */
+
+
+    .refresh-btn {
+      background: #2196f3;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-left: 10px;
+      font-size: 0.9rem;
+    }
+
+    .refresh-btn:hover {
+      background: #1976d2;
+    }
+
+    .location-btn {
+      background: #4caf50;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-left: 10px;
+      font-size: 0.9rem;
+    }
+
+    .location-btn:hover {
+      background: #388e3c;
+    }
+
+    .location-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .location-status {
+      font-size: 0.9rem;
+      margin-top: 5px;
+      color: #666;
+    }
+
+    .location-error {
+      color: #d32f2f;
+      font-size: 0.9rem;
+      margin-top: 5px;
+    }
+
+    .chart-controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+
+    .chart-btn {
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      padding: 5px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.3s ease;
+    }
+
+    .chart-btn:hover {
+      background: #e0e0e0;
+    }
+
+    .chart-btn.active {
+      background-color: #2196F3;
+      color: white;
+    }
+
+    /* Chatbot Styles */
+    .chatbot-container {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+
+    .chat-messages {
+      height: 300px;
+      overflow-y: auto;
+      padding: 15px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid #e0e0e0;
+      margin-bottom: 15px;
+    }
+
+    .message {
+      margin-bottom: 15px;
+      display: flex;
+      align-items: flex-start;
+    }
+
+    .user-message {
+      justify-content: flex-end;
+    }
+
+    .bot-message {
+      justify-content: flex-start;
+    }
+
+    .message-content {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      word-wrap: break-word;
+    }
+
+    .user-message .message-content {
+      background: #2196F3;
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bot-message .message-content {
+      background: #f1f3f4;
+      color: #333;
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-input-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .quick-btn {
+      padding: 8px 16px;
+      background: #f0f0f0;
+      color: #333;
+      border: 1px solid #ddd;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.3s;
+      white-space: nowrap;
+    }
+
+    .quick-btn:hover {
+      background: #e0e0e0;
+      border-color: #2196F3;
+      transform: translateY(-1px);
+    }
+
+    .quick-btn:active {
+      transform: translateY(0);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    #chat-input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 25px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    #chat-input:focus {
+      border-color: #2196F3;
+    }
+
+    #send-chat-btn {
+      padding: 12px 24px;
+      background: #2196F3;
+      color: white;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color 0.3s;
+    }
+
+    #send-chat-btn:hover {
+      background: #1976D2;
+    }
+
+    #send-chat-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .chat-status {
+      text-align: center;
+      color: #666;
+      font-size: 12px;
+      font-style: italic;
+    }
+
+    .typing-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #666;
+      font-style: italic;
+    }
+
+    .typing-dots {
+      display: flex;
+      gap: 2px;
+    }
+
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      background: #666;
+      border-radius: 50%;
+      animation: typing 1.4s infinite ease-in-out;
+    }
+
+    .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+    @keyframes typing {
+      0%, 80%, 100% { transform: scale(0); }
+      40% { transform: scale(1); }
+    }
+
+    .uv-index {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+      color: white;
+    }
+
+    .uv-low { background-color: #4caf50; }
+    .uv-moderate { background-color: #ff9800; }
+    .uv-high { background-color: #f44336; }
+    .uv-very-high { background-color: #9c27b0; }
+    .uv-extreme { background-color: #d32f2f; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🐝 Bee-Healthy</h1>
+    </header>
+
+    <section class="card location-info">
+      <p>📍 Location: <strong id="location">Loading...</strong></p>
+      <p>🌼 Today's Pollen Level: <span id="pollen-level" class="loading">Loading...</span></p>
+      <p>🌱 Main Allergen: <strong id="main-allergen">Loading...</strong></p>
+      <p>🌬️ Air Quality Index: <strong id="aqi">Loading...</strong></p>
+      <p>☀️ UV Index: <strong id="uv-index">Loading...</strong></p>
+      <div>
+        <button class="refresh-btn" onclick="fetchPollenData()">🔄 Refresh Data</button>
+        <button class="location-btn" id="location-btn" onclick="detectUserLocation()">📍 Use My Location</button>
+      </div>
+      <div id="location-status" class="location-status"></div>
+    </section>
+
+    <div class="two-column">
+      <section class="card">
+        <h2>📆 Forecast ⛅</h2>
+        <ul id="forecast-list">
+          <li class="loading">Loading forecast...</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>💡 Allergy Tips</h2>
+        <ul>
+          <li>Wear a mask outdoors</li>
+          <li>Keep windows closed</li>
+          <li>Change clothes after being outside</li>
+          <li>Use air purifiers indoors</li>
+          <li>Check pollen levels before outdoor activities</li>
+          <li>Apply sunscreen when UV index is high</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="two-column">
+      <section class="card">
+        <h2>📊 Current Pollen Breakdown</h2>
+        <div id="pollen-breakdown">
+          <div class="loading">Loading pollen data...</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>🌡️ Air Quality Details</h2>
+        <div id="air-quality-details">
+          <div class="loading">Loading air quality data...</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Pollen Levels Chart -->
+    <section class="card full-width">
+      <h2>📈 Pollen Levels Over Time</h2>
+      <div class="chart-controls">
+        <button class="chart-btn active" onclick="switchChartView('pollen', this)">Pollen Levels</button>
+        <button class="chart-btn" onclick="switchChartView('air', this)">Air Quality</button>
+        <button class="chart-btn" onclick="switchChartView('combined', this)">Combined View</button>
+        <button class="chart-btn" onclick="switchChartView('uv', this)">UV Index</button>
+      </div>
+      <div class="chart-container">
+        <canvas id="pollenChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Air Quality Chart -->
+    <section class="card full-width">
+      <h2>🌬️ Air Quality Trends</h2>
+      <div class="chart-container">
+        <canvas id="airQualityChart"></canvas>
+      </div>
+    </section>
+
+    <!-- UV Index Chart -->
+    <section class="card full-width">
+      <h2>☀️ UV Index & Environmental Data</h2>
+      <div class="chart-container">
+        <canvas id="uvChart"></canvas>
+      </div>
+    </section>
+
+    <!-- AI Health Assistant Chatbot -->
+    <section class="card full-width">
+      <h2>🤖 AI Health Assistant</h2>
+      <div class="chatbot-container">
+        <div class="chat-messages" id="chat-messages" aria-live="polite">
+          <div class="message bot-message">
+            <div class="message-content">
+              <strong>Bee-Healthy AI:</strong> Hello! I'm your AI health assistant. I can help you with:
+              <ul>
+                <li>🌿 Pollen allergy information</li>
+                <li>💊 Allergy management tips</li>
+                <li>🏥 Health advice</li>
+                <li>📊 Data interpretation</li>
+              </ul>
+              Ask me anything about your health or the pollen data!
+            </div>
+          </div>
+        </div>
+        <div class="chat-input-container">
+          <div class="quick-actions">
+            <button class="quick-btn" onclick="askQuickQuestion('pollen')">🌿 Pollen Levels</button>
+            <button class="quick-btn" onclick="askQuickQuestion('prevention')">🛡️ Prevention Tips</button>
+            <button class="quick-btn" onclick="askQuickQuestion('medication')">💊 Medication Help</button>
+            <button class="quick-btn" onclick="askQuickQuestion('season')">📅 Seasonal Advice</button>
+          </div>
+          <div class="input-row">
+            <input type="text" id="chat-input" placeholder="Ask me about pollen, allergies, or health..." maxlength="500">
+            <button id="send-chat-btn" onclick="sendMessage()">Send</button>
+          </div>
+        </div>
+        <div class="chat-status" id="chat-status"></div>
+      </div>
+    </section>
+
+    
+
+  </div>
+
+  <script>
+    // Open-Meteo Air Quality API configuration
+    const API_BASE_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality';
+    const DEFAULT_LAT = 52.52;
+    const DEFAULT_LON = 13.41;
+
+    // Global variables for current location
+    let currentLat = DEFAULT_LAT;
+    let currentLon = DEFAULT_LON;
+    let userLocationDetected = false;
+
+    // Chatbot conversation history and context
+    let conversationHistory = [];
+    let userProfile = {
+      allergies: [],
+      severity: 'unknown',
+      location: 'unknown',
+      medications: []
+    };
+
+    // Chart instances
+    let pollenChart = null;
+    let airQualityChart = null;
+    let uvChart = null;
+    let currentChartView = 'pollen';
+
+    // Pollen level thresholds (grains/m³)
+    const POLLEN_LEVELS = {
+      LOW: 0,
+      MODERATE: 10,
+      HIGH: 50,
+      VERY_HIGH: 100
+    };
+
+    // UV Index categories
+    const UV_LEVELS = {
+      LOW: 0,
+      MODERATE: 3,
+      HIGH: 6,
+      VERY_HIGH: 8,
+      EXTREME: 11
+    };
+
+    // Chart colors
+    const CHART_COLORS = {
+      birch: '#4CAF50',
+      alder: '#8BC34A',
+      grass: '#CDDC39',
+      mugwort: '#FF9800',
+      olive: '#795548',
+      ragweed: '#9C27B0',
+      aqi: '#2196F3',
+      pm10: '#FF5722',
+      pm25: '#607D8B',
+      uv: '#FFC107',
+      dust: '#795548',
+      carbon: '#607D8B'
+    };
+
+    // Get pollen level category
+    function getPollenLevelCategory(value) {
+      if (value >= POLLEN_LEVELS.VERY_HIGH) return 'Very High';
+      if (value >= POLLEN_LEVELS.HIGH) return 'High';
+      if (value >= POLLEN_LEVELS.MODERATE) return 'Moderate';
+      return 'Low';
+    }
+
+    // Get UV level category
+    function getUVLevelCategory(value) {
+      if (value >= UV_LEVELS.EXTREME) return 'Extreme';
+      if (value >= UV_LEVELS.VERY_HIGH) return 'Very High';
+      if (value >= UV_LEVELS.HIGH) return 'High';
+      if (value >= UV_LEVELS.MODERATE) return 'Moderate';
+      return 'Low';
+    }
+
+    // Get UV level class
+    function getUVLevelClass(level) {
+      const levelLower = level.toLowerCase();
+      if (levelLower.includes('extreme')) return 'uv-extreme';
+      if (levelLower.includes('very high')) return 'uv-very-high';
+      if (levelLower.includes('high')) return 'uv-high';
+      if (levelLower.includes('moderate')) return 'uv-moderate';
+      return 'uv-low';
+    }
+
+    // Get pollen level color class
+    function getPollenLevelClass(level) {
+      const levelLower = level.toLowerCase();
+      if (levelLower.includes('very high') || levelLower.includes('high')) return 'high';
+      if (levelLower.includes('moderate')) return 'moderate';
+      return 'low';
+    }
+
+    // Format pollen value
+    function formatPollenValue(value) {
+      return value ? `${value.toFixed(1)} grains/m³` : '0.0 grains/m³';
+    }
+
+    // Get location name from coordinates
+    async function getLocationName(lat, lon) {
+      try {
+        const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+        const data = await response.json();
+        return data.city || data.locality || `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+      } catch (error) {
+        return `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+      }
+    }
+
+    // Detect user's current location
+    function detectUserLocation() {
+      const locationBtn = document.getElementById('location-btn');
+      const locationStatus = document.getElementById('location-status');
+      
+      // Disable button and show loading
+      locationBtn.disabled = true;
+      locationBtn.textContent = '📍 Detecting...';
+      locationStatus.textContent = 'Requesting location permission...';
+      locationStatus.className = 'location-status';
+
+      if (!navigator.geolocation) {
+        showLocationError('Geolocation is not supported by this browser.');
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        // Success callback
+        async (position) => {
+          const lat = position.coords.latitude;
+          const lon = position.coords.longitude;
+          
+          // Update global location variables
+          currentLat = lat;
+          currentLon = lon;
+          userLocationDetected = true;
+          
+          locationStatus.textContent = `Location detected! (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+          locationStatus.className = 'location-status';
+          
+          // Fetch data for new location
+          await fetchPollenData();
+          
+          // Re-enable button
+          locationBtn.disabled = false;
+          locationBtn.textContent = '📍 Use My Location';
+        },
+        // Error callback
+        (error) => {
+          let errorMessage = 'Unable to retrieve your location.';
+          
+          switch(error.code) {
+            case error.PERMISSION_DENIED:
+              errorMessage = 'Location access denied. Please allow location access in your browser settings.';
+              break;
+            case error.POSITION_UNAVAILABLE:
+              errorMessage = 'Location information is unavailable.';
+              break;
+            case error.TIMEOUT:
+              errorMessage = 'Location request timed out.';
+              break;
+            case error.UNKNOWN_ERROR:
+              errorMessage = 'An unknown error occurred while getting location.';
+              break;
+          }
+          
+          showLocationError(errorMessage);
+        },
+        // Options
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 60000
+        }
+      );
+    }
+
+    // Show location error
+    function showLocationError(message) {
+      const locationBtn = document.getElementById('location-btn');
+      const locationStatus = document.getElementById('location-status');
+      
+      locationStatus.textContent = message;
+      locationStatus.className = 'location-error';
+      
+      // Re-enable button
+      locationBtn.disabled = false;
+      locationBtn.textContent = '📍 Use My Location';
+    }
+
+    // Switch chart view
+    function switchChartView(view, btnEl) {
+      currentChartView = view;
+      
+      // Update button states
+      document.querySelectorAll('.chart-btn').forEach(btn => btn.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      
+      // Recreate charts with new view
+      if (pollenChart) {
+        updateCharts();
+      }
+    }
+
+    // Create pollen chart
+    function createPollenChart(hourlyData) {
+      const ctx = document.getElementById('pollenChart').getContext('2d');
+      
+      // Destroy existing chart
+      if (pollenChart) {
+        pollenChart.destroy();
+      }
+
+      // Prepare data - show 7 days of data (168 hours)
+      const dataPoints = Math.min(168, hourlyData.time.length);
+      const labels = hourlyData.time.slice(0, dataPoints).map(time => {
+        const date = new Date(time);
+        return date.toLocaleDateString('en-US', { 
+          month: 'short', 
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      });
+
+      const datasets = [];
+      
+      if (currentChartView === 'pollen' || currentChartView === 'combined') {
+        datasets.push({
+          label: 'Birch Pollen',
+          data: hourlyData.birch_pollen.slice(0, dataPoints),
+          borderColor: CHART_COLORS.birch,
+          backgroundColor: CHART_COLORS.birch + '20',
+          tension: 0.4
+        });
+        datasets.push({
+          label: 'Grass Pollen',
+          data: hourlyData.grass_pollen.slice(0, dataPoints),
+          borderColor: CHART_COLORS.grass,
+          backgroundColor: CHART_COLORS.grass + '20',
+          tension: 0.4
+        });
+        datasets.push({
+          label: 'Mugwort Pollen',
+          data: hourlyData.mugwort_pollen.slice(0, dataPoints),
+          borderColor: CHART_COLORS.mugwort,
+          backgroundColor: CHART_COLORS.mugwort + '20',
+          tension: 0.4
+        });
+      }
+
+      if (currentChartView === 'air' || currentChartView === 'combined') {
+        datasets.push({
+          label: 'US AQI',
+          data: hourlyData.us_aqi ? hourlyData.us_aqi.slice(0, dataPoints) : [],
+          borderColor: CHART_COLORS.aqi,
+          backgroundColor: CHART_COLORS.aqi + '20',
+          tension: 0.4,
+          yAxisID: 'y1'
+        });
+      }
+
+      if (currentChartView === 'uv') {
+        datasets.push({
+          label: 'UV Index',
+          data: hourlyData.uv_index ? hourlyData.uv_index.slice(0, dataPoints) : [],
+          borderColor: CHART_COLORS.uv,
+          backgroundColor: CHART_COLORS.uv + '20',
+          tension: 0.4
+        });
+      }
+
+      pollenChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            intersect: false,
+            mode: 'index'
+          },
+          scales: {
+            x: {
+              display: true,
+              title: {
+                display: true,
+                text: 'Date & Time'
+              }
+            },
+            y: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              title: {
+                display: true,
+                text: currentChartView === 'uv' ? 'UV Index' : 'Pollen (grains/m³)'
+              }
+            },
+            y1: {
+              type: 'linear',
+              display: currentChartView === 'air' || currentChartView === 'combined',
+              position: 'right',
+              title: {
+                display: true,
+                text: 'AQI'
+              },
+              grid: {
+                drawOnChartArea: false,
+              },
+            }
+          },
+          plugins: {
+            title: {
+              display: true,
+              text: currentChartView === 'pollen' ? 'Pollen Levels (7 Days)' : 
+                    currentChartView === 'air' ? 'Air Quality Index (7 Days)' : 
+                    currentChartView === 'uv' ? 'UV Index (7 Days)' :
+                    'Pollen Levels & Air Quality (7 Days)'
+            },
+            legend: {
+              position: 'top',
+            }
+          }
+        }
+      });
+    }
+
+    // Create air quality chart
+    function createAirQualityChart(hourlyData) {
+      const ctx = document.getElementById('airQualityChart').getContext('2d');
+      
+      // Destroy existing chart
+      if (airQualityChart) {
+        airQualityChart.destroy();
+      }
+
+      // Prepare data
+      const labels = hourlyData.time.slice(0, 24).map(time => {
+        const date = new Date(time);
+        return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      });
+
+      airQualityChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'US AQI',
+              data: hourlyData.us_aqi ? hourlyData.us_aqi.slice(0, 24) : [],
+              borderColor: CHART_COLORS.aqi,
+              backgroundColor: CHART_COLORS.aqi + '20',
+              tension: 0.4
+            },
+            {
+              label: 'European AQI',
+              data: hourlyData.european_aqi ? hourlyData.european_aqi.slice(0, 24) : [],
+              borderColor: '#FF5722',
+              backgroundColor: '#FF572220',
+              tension: 0.4
+            },
+            {
+              label: 'PM2.5 (μg/m³)',
+              data: hourlyData.pm2_5 ? hourlyData.pm2_5.slice(0, 24) : [],
+              borderColor: CHART_COLORS.pm25,
+              backgroundColor: CHART_COLORS.pm25 + '20',
+              tension: 0.4,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            intersect: false,
+            mode: 'index'
+          },
+          scales: {
+            x: {
+              display: true,
+              title: {
+                display: true,
+                text: 'Time'
+              }
+            },
+            y: {
+              display: true,
+              title: {
+                display: true,
+                text: 'AQI'
+              }
+            },
+            y1: {
+              type: 'linear',
+              display: true,
+              position: 'right',
+              title: {
+                display: true,
+                text: 'PM2.5 (μg/m³)'
+              },
+              grid: {
+                drawOnChartArea: false,
+              },
+            }
+          },
+          plugins: {
+            title: {
+              display: true,
+              text: 'Air Quality Index Trends (24 Hours)'
+            },
+            legend: {
+              position: 'top',
+            }
+          }
+        }
+      });
+    }
+
+    // Create UV chart
+    function createUVChart(hourlyData) {
+      const ctx = document.getElementById('uvChart').getContext('2d');
+      
+      // Destroy existing chart
+      if (uvChart) {
+        uvChart.destroy();
+      }
+
+      // Prepare data
+      const labels = hourlyData.time.slice(0, 24).map(time => {
+        const date = new Date(time);
+        return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      });
+
+      uvChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'UV Index',
+              data: hourlyData.uv_index ? hourlyData.uv_index.slice(0, 24) : [],
+              borderColor: CHART_COLORS.uv,
+              backgroundColor: CHART_COLORS.uv + '20',
+              tension: 0.4
+            },
+            {
+              label: 'Dust (μg/m³)',
+              data: hourlyData.dust ? hourlyData.dust.slice(0, 24) : [],
+              borderColor: CHART_COLORS.dust,
+              backgroundColor: CHART_COLORS.dust + '20',
+              tension: 0.4,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            intersect: false,
+            mode: 'index'
+          },
+          scales: {
+            x: {
+              display: true,
+              title: {
+                display: true,
+                text: 'Time'
+              }
+            },
+            y: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              title: {
+                display: true,
+                text: 'UV Index'
+              }
+            },
+            y1: {
+              type: 'linear',
+              display: true,
+              position: 'right',
+              title: {
+                display: true,
+                text: 'Dust (μg/m³)'
+              },
+              grid: {
+                drawOnChartArea: false,
+              },
+            }
+          },
+          plugins: {
+            title: {
+              display: true,
+              text: 'UV Index & Environmental Data (24 Hours)'
+            },
+            legend: {
+              position: 'top',
+            }
+          }
+        }
+      });
+    }
+
+    // Update charts
+    function updateCharts() {
+      if (window.hourlyData) {
+        createPollenChart(window.hourlyData);
+        createAirQualityChart(window.hourlyData);
+        createUVChart(window.hourlyData);
+      }
+    }
+
+    // Fetch pollen and air quality data from Open-Meteo API
+    async function fetchPollenData() {
+      try {
+        // Show loading state
+        document.getElementById("location").textContent = "Loading...";
+        document.getElementById("pollen-level").textContent = "Loading...";
+        document.getElementById("main-allergen").textContent = "Loading...";
+        document.getElementById("aqi").textContent = "Loading...";
+        document.getElementById("uv-index").textContent = "Loading...";
+
+        // Clear any existing error messages
+        const existingErrors = document.querySelectorAll('.error');
+        existingErrors.forEach(error => error.remove());
+
+        // Fetch data from enhanced Open-Meteo API using current location with timezone auto-detection and 7-day forecast
+        const response = await fetch(`${API_BASE_URL}?latitude=${currentLat}&longitude=${currentLon}&hourly=pm10,pm2_5,birch_pollen,alder_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen,us_aqi,european_aqi,uv_index,dust&current=european_aqi,us_aqi,birch_pollen,alder_pollen,mugwort_pollen,grass_pollen,olive_pollen,ragweed_pollen,uv_index,pm2_5&timezone=auto&forecast_days=7`);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        
+        // Debug: Log the current data to see what's available
+        console.log('Current data:', data.current);
+        
+        // Store hourly data globally for charts
+        window.hourlyData = data.hourly;
+        
+        // Get location name
+        const locationName = await getLocationName(currentLat, currentLon);
+        
+        // Process current data
+        const current = data.current;
+        
+        // Debug: Check if current data exists
+        if (!current) {
+          console.error('No current data available');
+          document.getElementById("pollen-breakdown").innerHTML = '<div class="error">No current data available</div>';
+          return;
+        }
+        
+        // Debug: Log the current data structure
+        console.log('Current data structure:', Object.keys(current));
+        
+        const pollenTypes = {
+          'Birch': current.birch_pollen || 0,
+          'Alder': current.alder_pollen || 0,
+          'Grass': current.grass_pollen || 0,
+          'Mugwort': current.mugwort_pollen || 0,
+          'Olive': current.olive_pollen || 0,
+          'Ragweed': current.ragweed_pollen || 0
+        };
+
+        // Debug: Log pollen types to see what values we have
+        console.log('Pollen types:', pollenTypes);
+        
+        // Debug: Log individual pollen values for troubleshooting
+        console.log('Birch pollen:', current.birch_pollen);
+        console.log('Grass pollen:', current.grass_pollen);
+        console.log('Mugwort pollen:', current.mugwort_pollen);
+        console.log('Alder pollen:', current.alder_pollen);
+        console.log('Olive pollen:', current.olive_pollen);
+        console.log('Ragweed pollen:', current.ragweed_pollen);
+        
+        // Check if any pollen data is available
+        const hasPollenData = Object.values(pollenTypes).some(value => value > 0);
+        if (!hasPollenData) {
+          console.log('No significant pollen data detected');
+        }
+
+        // Find main allergen (highest pollen count)
+        const mainAllergen = Object.entries(pollenTypes).reduce((a, b) => 
+          pollenTypes[a[0]] > pollenTypes[b[0]] ? a : b
+        );
+
+        // Calculate overall pollen level
+        const totalPollen = Object.values(pollenTypes).reduce((sum, value) => sum + (value || 0), 0);
+        const overallPollenLevel = getPollenLevelCategory(totalPollen);
+
+        // Get UV index from current data (now available in current object)
+        const currentUVIndex = current.uv_index || 0;
+        const uvLevel = getUVLevelCategory(currentUVIndex);
+
+        // Update UI with timezone information
+        const timezoneInfo = data.timezone ? ` (${data.timezone})` : '';
+        const locationText = userLocationDetected ? `${locationName} 🌿 (Your Location)${timezoneInfo}` : `${locationName} 🌿${timezoneInfo}`;
+        document.getElementById("location").textContent = locationText;
+
+      const pollenLevelEl = document.getElementById("pollen-level");
+        pollenLevelEl.textContent = overallPollenLevel;
+        pollenLevelEl.className = getPollenLevelClass(overallPollenLevel);
+        
+        document.getElementById("main-allergen").textContent = mainAllergen[0];
+        document.getElementById("aqi").textContent = `European AQI: ${current.european_aqi} | US AQI: ${current.us_aqi}`;
+        
+        const uvIndexEl = document.getElementById("uv-index");
+        uvIndexEl.textContent = `${currentUVIndex.toFixed(1)} (${uvLevel})`;
+        uvIndexEl.className = getUVLevelClass(uvLevel);
+
+        // Update pollen breakdown
+        updatePollenBreakdown(pollenTypes);
+
+        // Update air quality details
+        updateAirQualityDetails(current);
+
+        // Update forecast with 7-day data
+        updateForecast(data.hourly);
+
+        // Create charts
+        createPollenChart(data.hourly);
+        createAirQualityChart(data.hourly);
+        createUVChart(data.hourly);
+
+      } catch (error) {
+        console.error('Error fetching pollen data:', error);
+        document.getElementById("location").textContent = "Error loading data";
+        document.getElementById("pollen-level").textContent = "Error";
+        document.getElementById("main-allergen").textContent = "Error";
+        document.getElementById("aqi").textContent = "Error";
+        document.getElementById("uv-index").textContent = "Error";
+        
+        // Show error message
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error';
+        errorDiv.textContent = `Failed to load data: ${error.message}`;
+        document.querySelector('.location-info').appendChild(errorDiv);
+      }
+    }
+
+    // Update pollen breakdown section
+    function updatePollenBreakdown(pollenTypes) {
+      const breakdownDiv = document.getElementById("pollen-breakdown");
+      breakdownDiv.innerHTML = '';
+
+      // Check if pollenTypes is valid
+      if (!pollenTypes || Object.keys(pollenTypes).length === 0) {
+        breakdownDiv.innerHTML = '<div class="error">No pollen data available</div>';
+        return;
+      }
+
+      let hasData = false;
+      Object.entries(pollenTypes).forEach(([type, value]) => {
+        // Handle null/undefined values
+        const pollenValue = value || 0;
+        const level = getPollenLevelCategory(pollenValue);
+        const levelClass = getPollenLevelClass(level);
+        
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'pollen-item';
+        
+        // Always show pollen data, even if it's 0 or low
+        const displayValue = pollenValue > 0 ? pollenValue.toFixed(1) : '0.0';
+        const displayLevel = pollenValue > 0 ? level : 'None';
+        
+        itemDiv.innerHTML = `
+          <span>${type} Pollen:</span>
+          <span class="pollen-value ${levelClass}">${displayValue} grains/m³ (${displayLevel})</span>
+        `;
+        breakdownDiv.appendChild(itemDiv);
+        
+        if (pollenValue > 0) {
+          hasData = true;
+        }
+      });
+
+      // If no significant pollen data is available (all values are 0), add a note
+      if (!hasData) {
+        const noteDiv = document.createElement('div');
+        noteDiv.className = 'loading';
+        noteDiv.style.marginTop = '10px';
+        noteDiv.style.fontStyle = 'italic';
+        noteDiv.textContent = 'No significant pollen detected at this time';
+        breakdownDiv.appendChild(noteDiv);
+      }
+    }
+
+    // Update air quality details
+    function updateAirQualityDetails(current) {
+      const detailsDiv = document.getElementById("air-quality-details");
+      const uvLevel = getUVLevelCategory(current.uv_index || 0);
+      const uvLevelClass = getUVLevelClass(uvLevel);
+      
+      detailsDiv.innerHTML = `
+        <div class="pollen-item">
+          <span>European AQI:</span>
+          <span class="pollen-value">${current.european_aqi}</span>
+        </div>
+        <div class="pollen-item">
+          <span>US AQI:</span>
+          <span class="pollen-value">${current.us_aqi}</span>
+        </div>
+        <div class="pollen-item">
+          <span>PM2.5:</span>
+          <span class="pollen-value">${(current.pm2_5 || 0).toFixed(1)} μg/m³</span>
+        </div>
+        <div class="pollen-item">
+          <span>UV Index:</span>
+          <span class="pollen-value ${uvLevelClass}">${(current.uv_index || 0).toFixed(1)} (${uvLevel})</span>
+        </div>
+        <div class="pollen-item">
+          <span>Data Time:</span>
+          <span class="pollen-value">${new Date(current.time).toLocaleString()}</span>
+        </div>
+      `;
+    }
+
+    // Update forecast section
+    function updateForecast(hourlyData) {
+      const forecastList = document.getElementById("forecast-list");
+      forecastList.innerHTML = '';
+
+      // Get next 7 days forecast (every 24 hours)
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const today = new Date();
+      
+      for (let i = 1; i <= 7; i++) {
+        const forecastDate = new Date(today);
+        forecastDate.setDate(today.getDate() + i);
+        
+        // Get average pollen for the day (using first hour of the day)
+        const dayIndex = i * 24;
+        const grassPollen = hourlyData.grass_pollen[dayIndex] || 0;
+        const birchPollen = hourlyData.birch_pollen[dayIndex] || 0;
+        const mugwortPollen = hourlyData.mugwort_pollen[dayIndex] || 0;
+        const alderPollen = hourlyData.alder_pollen[dayIndex] || 0;
+        const olivePollen = hourlyData.olive_pollen[dayIndex] || 0;
+        const ragweedPollen = hourlyData.ragweed_pollen[dayIndex] || 0;
+        
+        const totalPollen = grassPollen + birchPollen + mugwortPollen + alderPollen + olivePollen + ragweedPollen;
+        const level = getPollenLevelCategory(totalPollen);
+        
+        const li = document.createElement('li');
+        li.textContent = `${days[forecastDate.getDay()]} – ${level}`;
+        li.className = getPollenLevelClass(level);
+        forecastList.appendChild(li);
+      }
+    }
+
+    // Initialize the app
+    document.addEventListener('DOMContentLoaded', function() {
+      fetchPollenData();
+      
+      // Add event listeners for chatbot
+      const chatInput = document.getElementById('chat-input');
+      const sendBtn = document.getElementById('send-chat-btn');
+      
+      // Send message on Enter key (prevent newline); allow Shift+Enter for newline if needed
+      chatInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+      
+      // Focus on input when page loads
+      chatInput.focus();
+    });
+
+    // Chatbot functionality
+    function sendMessage() {
+      const input = document.getElementById('chat-input');
+      const sendBtn = document.getElementById('send-chat-btn');
+      const message = input.value.trim();
+      
+      if (!message || sendBtn.disabled) return;
+      
+      // Add user message to chat
+      addMessage(message, 'user');
+      input.value = '';
+      
+      // Disable input while bot is "typing"
+      input.disabled = true;
+      sendBtn.disabled = true;
+      
+      // Show typing indicator
+      showTypingIndicator();
+      
+      // Generate AI response with realistic delay based on message length
+      const delay = Math.min(2200, Math.max(900, 300 + message.length * 20)) + Math.random() * 300;
+      setTimeout(() => {
+        hideTypingIndicator();
+        const response = generateAIResponse(message);
+        addMessage(response, 'bot');
+        
+        // Re-enable input
+        input.disabled = false;
+        sendBtn.disabled = false;
+        input.focus();
+      }, delay);
+    }
+
+    function addMessage(text, sender) {
+      const chatMessages = document.getElementById('chat-messages');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${sender}-message`;
+      
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'message-content';
+      
+      if (sender === 'user') {
+        contentDiv.textContent = text; // sanitize user input
+      } else {
+        const strong = document.createElement('strong');
+        strong.textContent = 'Bee-Healthy AI: ';
+        contentDiv.appendChild(strong);
+        contentDiv.appendChild(document.createTextNode(text));
+      }
+      
+      messageDiv.appendChild(contentDiv);
+      chatMessages.appendChild(messageDiv);
+      
+      // Store message in conversation history
+      conversationHistory.push({
+        text,
+        sender,
+        timestamp: Date.now(),
+        messageId: Date.now() + Math.random()
+      });
+      
+      // Keep only last 20 messages to prevent memory issues
+      if (conversationHistory.length > 20) {
+        conversationHistory.shift();
+      }
+      
+      // Scroll to bottom
+      const nearBottom = chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight < 40;
+      if (nearBottom) chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function showTypingIndicator() {
+      const status = document.getElementById('chat-status');
+      status.innerHTML = `
+        <div class="typing-indicator">
+          AI is typing
+          <div class="typing-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </div>
+      `;
+    }
+
+    function hideTypingIndicator() {
+      const status = document.getElementById('chat-status');
+      status.textContent = '';
+    }
+
+    function getLastUserMessage() {
+      for (let i = conversationHistory.length - 1; i >= 0; i--) {
+        if (conversationHistory[i].sender === 'user') {
+          return conversationHistory[i].text.toLowerCase();
+        }
+      }
+      return '';
+    }
+
+    function generateAIResponse(userMessage) {
+      const message = userMessage.toLowerCase();
+      
+      // Update user profile based on conversation
+      updateUserProfile(message);
+      
+      // Emergency response - highest priority
+      if (message.includes('emergency') || message.includes('severe') || message.includes('breathing') || message.includes('anaphylaxis')) {
+        return "🚨 EMERGENCY ALERT: If you're experiencing severe symptoms like difficulty breathing, chest tightness, or swelling of the face/throat, seek IMMEDIATE medical attention. Call emergency services (911) or go to the nearest hospital immediately. This could be a life-threatening allergic reaction.";
+      }
+      
+      // Check for follow-up questions based on conversation history
+      const followUpResponse = handleFollowUpQuestions(message);
+      if (followUpResponse) {
+        return followUpResponse;
+      }
+      
+      // Pollen and allergy related responses with enhanced context
+      if (message.includes('pollen') || message.includes('allergy')) {
+        // Get current pollen context
+        const pollenContext = getPollenContext();
+        
+        if (message.includes('high') || message.includes('severe')) {
+          return `${pollenContext}High pollen levels can trigger severe allergy symptoms. Consider staying indoors, using air purifiers, and taking antihistamines as prescribed. Monitor local pollen forecasts and plan outdoor activities when levels are lower.`;
+        } else if (message.includes('low') || message.includes('mild')) {
+          return `${pollenContext}Low pollen levels are great news! This is typically the best time for outdoor activities. However, if you're still experiencing symptoms, it might be due to other allergens or indoor triggers.`;
+        } else if (message.includes('symptom')) {
+          return "Common pollen allergy symptoms include sneezing, runny nose, itchy eyes, and congestion. If symptoms persist or worsen, consult with an allergist for proper diagnosis and treatment options.";
+        } else {
+          return `${pollenContext}Pollen allergies can vary by season and location. Spring typically brings tree pollen, summer brings grass pollen, and fall brings ragweed. Monitor your local pollen levels and take precautions accordingly.`;
+        }
+      }
+      
+      // Seasonal awareness
+      if (message.includes('season') || message.includes('spring') || message.includes('summer') || message.includes('fall') || message.includes('winter')) {
+        const seasonalAdvice = getSeasonalAdvice();
+        return seasonalAdvice;
+      }
+      
+      // Health and medication related responses
+      if (message.includes('medication') || message.includes('medicine') || message.includes('pill')) {
+        return "Always consult with a healthcare provider before taking any medication for allergies. Common treatments include antihistamines, decongestants, and nasal sprays. Some medications may have side effects or interactions.";
+      }
+      
+      if (message.includes('doctor') || message.includes('allergist')) {
+        return "If you're experiencing persistent or severe allergy symptoms, it's important to see an allergist. They can perform tests to identify specific allergens and develop a personalized treatment plan for you.";
+      }
+      
+      // Prevention and lifestyle responses
+      if (message.includes('prevent') || message.includes('avoid') || message.includes('reduce')) {
+        return "To reduce pollen exposure: keep windows closed, use air conditioning, shower after outdoor activities, change clothes, use HEPA filters, and monitor pollen forecasts. Consider wearing a mask during high pollen periods.";
+      }
+      
+      if (message.includes('outdoor') || message.includes('exercise') || message.includes('activity')) {
+        const pollenContext = getPollenContext();
+        return `${pollenContext}Exercise is important for health! During high pollen periods, try indoor workouts or exercise early morning/evening when pollen levels are typically lower. Always check current pollen levels before planning outdoor activities.`;
+      }
+      
+      // Data interpretation responses
+      if (message.includes('data') || message.includes('chart') || message.includes('forecast')) {
+        return "The pollen data shows current levels and 7-day forecasts. Green indicates low levels, yellow moderate, and red high. Use this information to plan your day and manage allergy symptoms effectively.";
+      }
+      
+      // General health responses
+      if (message.includes('health') || message.includes('wellness')) {
+        return "Maintaining good health involves regular exercise, balanced nutrition, adequate sleep, and stress management. For allergy sufferers, this also includes monitoring environmental triggers and following prescribed treatments.";
+      }
+      
+      // Default response for unrecognized queries
+      return "I'm here to help with pollen, allergy, and health-related questions. You can ask me about current pollen levels, allergy symptoms, prevention tips, medication advice, or general health information. What would you like to know?";
+    }
+
+    // Handle follow-up questions based on conversation context
+    function handleFollowUpQuestions(currentMessage) {
+      const lastUser = getLastUserMessage();
+      if (!lastUser) return null;
+      
+      // If user asked about symptoms and now asks about treatment
+      if (lastUser.includes('symptom') && currentMessage.includes('treat')) {
+        return "Based on your symptoms, here are some treatment options: For mild symptoms, try over-the-counter antihistamines. For moderate symptoms, consider nasal sprays. For severe symptoms, consult an allergist for prescription medications.";
+      }
+      
+      // If user asked about prevention and now asks about specific methods
+      if (lastUser.includes('prevent') && currentMessage.includes('how')) {
+        return "Here are specific prevention methods: 1) Keep windows closed during peak pollen hours (5-10 AM), 2) Use HEPA air filters, 3) Shower and change clothes after outdoor activities, 4) Monitor pollen forecasts and plan accordingly.";
+      }
+      
+      // If user asked about medication and now asks about side effects
+      if (lastUser.includes('medication') && currentMessage.includes('side effect')) {
+        return "Common side effects of allergy medications: Antihistamines may cause drowsiness, decongestants may increase heart rate, nasal sprays may cause irritation. Always read labels and consult your doctor if side effects persist.";
+      }
+      
+      return null;
+    }
+
+    // Update user profile based on conversation
+    function updateUserProfile(message) {
+      // Detect allergy types mentioned
+      if (message.includes('birch') || message.includes('tree')) {
+        if (!userProfile.allergies.includes('tree')) userProfile.allergies.push('tree');
+      }
+      if (message.includes('grass')) {
+        if (!userProfile.allergies.includes('grass')) userProfile.allergies.push('grass');
+      }
+      if (message.includes('ragweed')) {
+        if (!userProfile.allergies.includes('ragweed')) userProfile.allergies.push('ragweed');
+      }
+      
+      // Detect severity level
+      if (message.includes('severe') || message.includes('terrible') || message.includes('awful')) {
+        userProfile.severity = 'severe';
+      } else if (message.includes('moderate') || message.includes('bad') || message.includes('uncomfortable')) {
+        userProfile.severity = 'moderate';
+      } else if (message.includes('mild') || message.includes('slight') || message.includes('minor')) {
+        userProfile.severity = 'mild';
+      }
+      
+      // Detect medications mentioned
+      if (message.includes('antihistamine')) {
+        if (!userProfile.medications.includes('antihistamine')) userProfile.medications.push('antihistamine');
+      }
+      if (message.includes('nasal spray')) {
+        if (!userProfile.medications.includes('nasal spray')) userProfile.medications.push('nasal spray');
+      }
+    }
+
+    // Get current pollen context for responses
+    function getPollenContext() {
+      try {
+        if (window.hourlyData && window.hourlyData.birch_pollen && window.hourlyData.birch_pollen.length > 0) {
+          const currentBirchPollen = window.hourlyData.birch_pollen[0] || 0;
+          const currentGrassPollen = window.hourlyData.grass_pollen?.[0] || 0;
+          const currentMugwortPollen = window.hourlyData.mugwort_pollen?.[0] || 0;
+          
+          const totalPollen = currentBirchPollen + currentGrassPollen + currentMugwortPollen;
+          
+          if (totalPollen > 100) {
+            return "🚨 CRITICAL: Current pollen levels are VERY HIGH. ";
+          } else if (totalPollen > 50) {
+            return "⚠️ WARNING: Current pollen levels are HIGH. ";
+          } else if (totalPollen > 10) {
+            return "⚠️ CAUTION: Current pollen levels are MODERATE. ";
+          } else {
+            return "✅ GOOD: Current pollen levels are LOW. ";
+          }
+        }
+        return "";
+      } catch (error) {
+        console.error('Error getting pollen context:', error);
+        return "";
+      }
+    }
+
+    // Get seasonal advice based on current date
+    function getSeasonalAdvice() {
+      const currentMonth = new Date().getMonth();
+      const currentDay = new Date().getDate();
+      
+      if (currentMonth >= 2 && currentMonth <= 5) { // March to June
+        if (currentMonth === 2 || currentMonth === 3) { // March-April
+          return "🌱 EARLY SPRING: Tree pollen season is beginning! Birch, alder, and maple pollen are starting to appear. Consider starting allergy medications early and keep windows closed during peak hours.";
+        } else { // May-June
+          return "🌸 LATE SPRING: Peak tree pollen season! Oak, birch, and grass pollen are at their highest. This is typically the most challenging time for allergy sufferers. Stay indoors during peak hours.";
+        }
+      } else if (currentMonth >= 5 && currentMonth <= 8) { // June to September
+        return "🌿 SUMMER: Grass pollen season is active! Timothy, ryegrass, and bluegrass are common culprits. Keep grass short, avoid mowing during peak pollen hours, and shower after outdoor activities.";
+      } else if (currentMonth >= 8 && currentMonth <= 11) { // September to December
+        if (currentMonth === 8 || currentMonth === 9) { // September-October
+          return "🍂 EARLY FALL: Ragweed season is here! This is one of the most allergenic pollens. Ragweed can travel hundreds of miles, so even if you don't see it locally, you may still be affected.";
+        } else { // November-December
+          return "❄️ LATE FALL: Pollen season is winding down, but indoor allergens like dust mites and pet dander become more prominent. Focus on indoor air quality and consider using air purifiers.";
+        }
+      } else { // December to March
+        return "❄️ WINTER: Outdoor pollen levels are typically very low, but indoor allergens can still cause issues. Focus on indoor air quality, regular cleaning, and consider using HEPA filters.";
+      }
+    }
+
+    // Quick action buttons for chatbot
+    function askQuickQuestion(type) {
+      const input = document.getElementById('chat-input');
+      const messageMap = {
+        pollen: "What are the current pollen levels? Are they high, moderate, or low?",
+        prevention: "What are some effective prevention tips for pollen allergies?",
+        medication: "What medications are commonly used for pollen allergies, and what are their side effects?",
+        season: "What's the pollen season like in my area? Is it tree pollen, grass pollen, or ragweed?"
+      };
+      input.value = messageMap[type] || "I'm here to help with pollen, allergy, and health-related questions. You can ask me about current pollen levels, allergy symptoms, prevention tips, medication advice, or general health information. What would you like to know?";
+      sendMessage();
+    }
+  </script>
+</body>
+</html>
